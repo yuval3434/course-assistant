@@ -30,6 +30,7 @@ TOOLS = [
 SYSTEM_PROMPT = """You are a course management assistant for a student.
 You help the student keep track of courses, assignments, due dates and notes.
 Always use the tools to read or change data, and never guess course names or dates.
+Never add a course that already exists, and never add an assignment to a course that does not exist.
 Answer briefly, in the language of the user."""
 
 REQUESTS = [
