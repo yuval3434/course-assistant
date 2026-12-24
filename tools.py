@@ -2,6 +2,8 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
+from langchain.tools import tool
+
 DATA_DIR = Path(__file__).parent / "data"
 COURSES_FILE = DATA_DIR / "courses.json"
 ASSIGNMENTS_FILE = DATA_DIR / "assignments.json"
@@ -18,6 +20,7 @@ def save(path: Path, items: list) -> None:
     path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+@tool
 def get_today() -> str:
     """Return today's date as YYYY-MM-DD.
 
@@ -26,6 +29,7 @@ def get_today() -> str:
     return date.today().isoformat()
 
 
+@tool
 def get_courses() -> list:
     """Return all the courses with their lecturer and credits.
 
@@ -35,6 +39,7 @@ def get_courses() -> list:
     return load(COURSES_FILE)
 
 
+@tool
 def get_assignments(course_name: str) -> list | str:
     """Return the assignments of one course, with due dates and weights.
 
@@ -47,6 +52,7 @@ def get_assignments(course_name: str) -> list | str:
     return found
 
 
+@tool
 def get_upcoming_deadlines(days: int) -> list | str:
     """Return the assignments of all courses due within the next given number of days.
 
@@ -65,6 +71,7 @@ def get_upcoming_deadlines(days: int) -> list | str:
     return sorted(found, key=lambda a: a["due"])
 
 
+@tool
 def add_course(name: str, lecturer: str, credits: int) -> str:
     """Add a new course to the course list.
 
@@ -80,6 +87,7 @@ def add_course(name: str, lecturer: str, credits: int) -> str:
     return f"Course '{name}' was added."
 
 
+@tool
 def add_assignment(course_name: str, title: str, due_date: str, weight: int) -> str:
     """Add an assignment to a course.
 
@@ -100,6 +108,7 @@ def add_assignment(course_name: str, title: str, due_date: str, weight: int) -> 
     return f"Assignment '{title}' was added to '{course_name}', due {due}."
 
 
+@tool
 def add_note(course_name: str, note: str) -> str:
     """Save a free text note about a course.
 
@@ -118,16 +127,21 @@ if __name__ == "__main__":
         for path in (COURSES_FILE, ASSIGNMENTS_FILE, NOTES_FILE)
     }
     try:
-        print(get_today())
-        print(add_course("Test Course", "Test Lecturer", 2))
-        print(get_courses())
-        print(add_assignment("Test Course", "Test Exercise", get_today(), 10))
-        print(get_assignments("Test Course"))
-        print(get_upcoming_deadlines(30))
-        print(add_note("Test Course", "Test note"))
+        today = get_today.invoke({})
+        print(today)
+        print(add_course.invoke({"name": "Test Course", "lecturer": "Test Lecturer", "credits": 2}))
+        print(get_courses.invoke({}))
+        print(add_assignment.invoke({
+            "course_name": "Test Course", "title": "Test Exercise", "due_date": today, "weight": 10,
+        }))
+        print(get_assignments.invoke({"course_name": "Test Course"}))
+        print(get_upcoming_deadlines.invoke({"days": 30}))
+        print(add_note.invoke({"course_name": "Test Course", "note": "Test note"}))
         print(load(NOTES_FILE))
-        print(get_assignments("No Such Course"))
-        print(add_assignment("Test Course", "Bad Date", "15.1", 10))
+        print(get_assignments.invoke({"course_name": "No Such Course"}))
+        print(add_assignment.invoke({
+            "course_name": "Test Course", "title": "Bad Date", "due_date": "15.1", "weight": 10,
+        }))
     finally:
         for path, content in originals.items():
             if content is None:
