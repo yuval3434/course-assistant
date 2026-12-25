@@ -82,6 +82,8 @@ def add_course(name: str, lecturer: str, credits: int) -> str:
     if credits < 0:
         return "Error: credits cannot be negative."
     courses = load(COURSES_FILE)
+    if any(course["name"] == name for course in courses):
+        return f"Error: course '{name}' already exists. Nothing was added."
     courses.append({"name": name, "lecturer": lecturer, "credits": credits})
     save(COURSES_FILE, courses)
     return f"Course '{name}' was added."
@@ -102,6 +104,8 @@ def add_assignment(course_name: str, title: str, due_date: str, weight: int) -> 
         return f"Error: '{due_date}' is not a valid date. Use YYYY-MM-DD."
     if not 0 <= weight <= 100:
         return "Error: weight must be between 0 and 100."
+    if not any(course["name"] == course_name for course in load(COURSES_FILE)):
+        return f"Error: course '{course_name}' does not exist. Nothing was added."
     assignments = load(ASSIGNMENTS_FILE)
     assignments.append({"course": course_name, "title": title, "due": due, "weight": weight})
     save(ASSIGNMENTS_FILE, assignments)
@@ -130,6 +134,7 @@ if __name__ == "__main__":
         today = get_today.invoke({})
         print(today)
         print(add_course.invoke({"name": "Test Course", "lecturer": "Test Lecturer", "credits": 2}))
+        print(add_course.invoke({"name": "Test Course", "lecturer": "Test Lecturer", "credits": 2}))
         print(get_courses.invoke({}))
         print(add_assignment.invoke({
             "course_name": "Test Course", "title": "Test Exercise", "due_date": today, "weight": 10,
@@ -139,6 +144,9 @@ if __name__ == "__main__":
         print(add_note.invoke({"course_name": "Test Course", "note": "Test note"}))
         print(load(NOTES_FILE))
         print(get_assignments.invoke({"course_name": "No Such Course"}))
+        print(add_assignment.invoke({
+            "course_name": "No Such Course", "title": "Test Exercise", "due_date": today, "weight": 10,
+        }))
         print(add_assignment.invoke({
             "course_name": "Test Course", "title": "Bad Date", "due_date": "15.1", "weight": 10,
         }))
